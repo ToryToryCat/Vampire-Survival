@@ -1,0 +1,143 @@
+# 🧛 Vampire Survival
+
+개인의 코드 스타일과 아키텍처 설계 방식을 보여드리기 위해 제작한 뱀파이어 서바이벌 장르의 샘플 프로젝트입니다.
+핵심 시스템을 간결하게 구현하여 게임의 전반적인 구조와 흐름을 확인할 수 있습니다.
+
+---
+
+## 📁 프로젝트 구조
+
+```
+Vampire/
+├── Assets/
+│   ├── Scripts/
+│   │   ├── Datas/
+│   │   ├── Game/
+│   │   ├── UI/
+│   │   └── Utility/
+│   └── ...
+├── Packages/
+└── ProjectSettings/
+```
+
+---
+
+## 📦 폴더 책임 (Folder Responsibilities)
+
+| 폴더            | 역할                                                         |
+|-----------------|--------------------------------------------------------------|
+| `Datas/`        | `ScriptableObject` 기반 설정 데이터 정의                    |
+| `Game/`         | 게임 로직, 캐릭터, 무기, 적, 매니저 등 핵심 시스템 구현     |
+| `UI/`           | HUD, 레벨업, 결과창 등 사용자 인터페이스 요소 관리         |
+| `Utility/`      | 싱글턴, 확장 메서드, 공통 유틸리티 스크립트                  |
+
+---
+
+## 🎮 게임 실행 흐름 (Game Flow)
+
+1. **게임 시작** → `GameSession` 초기화 및 `GameManager`가 이벤트를 구독
+2. **세션 상태 갱신** → 경험치/체력/시간 변화를 `GameSession`이 브로드캐스트
+3. **적 생성** → `Spawner`가 `Enemy` 생성 (세션 시간에 따라 페이스 조절)
+4. **플레이어 입력** → `Player` 이동 및 공격 처리
+5. **투사체 발사** → `Weapon`이 `Bullet` 생성 / `PoolManager`에서 할당
+6. **충돌 처리** → `Bullet`이 `Enemy`와 충돌, 데미지 계산 및 비활성화
+7. **HUD 갱신** → `HUD`가 `GameSession` 이벤트를 받아 경험치, 레벨, 체력, 시간 등을 업데이트
+8. **승리/패배 판단** → `GameSession` 승패 플래그에 따라 `GameResult` UI 표시
+
+```mermaid
+flowchart TD
+    A[게임 시작] --> B[GameSession 초기화]
+    B --> C[GameManager가 세션 이벤트 구독]
+    C --> D[Spawner가 Enemy 생성]
+    D --> E[Player 입력 감지]
+    E --> F[Weapon 발사]
+    F --> G[PoolManager에서 Bullet 할당]
+    G --> H[Bullet 이동 및 충돌 감지]
+    H --> I[Enemy 피격 처리]
+    I --> J[GameSession 상태 갱신]
+    J --> K[HUD 갱신]
+    K --> L{승리/패배 판단}
+    L -->|승리| M[승리 화면 표시]
+    L -->|패배| N[패배 화면 표시]
+```
+
+---
+
+## 🧩 매니저 관계도 (Manager Relationships)
+
+- `GameSession`
+  - 역할: 실시간 진행 데이터와 승패/일시정지를 관리하는 상태 허브
+  - 연결: `GameManager`, `HUD`, `Spawner`, `AudioManager` 등에 이벤트로 상태 전달
+- `GameManager`
+  - 관리: 게임 상태, 경험치, 레벨, 시간, 승패 등 (`GameSession` 상태를 구독하여 처리)
+  - ├── `PoolManager` (오브젝트 풀 관리)
+  - ├── `AudioManager` (BGM 및 효과음 재생)
+  - ├── `Spawner` (적 생성 및 타이밍 제어)
+  - ├── `AchiveManager` (업적 조건 및 보상 처리)
+  - └── `HUD` (UI 정보 갱신)
+
+```mermaid
+classDiagram
+    class GameSession {
+        +int level
+        +float elapsedTime
+        +bool isPaused
+        +RaiseLevelUp()
+        +SetResult()
+    }
+    class GameManager {
+        +StartGame()
+        +EndGame()
+    }
+    class PoolManager
+    class AudioManager
+    class Spawner
+    class AchiveManager
+    class HUD
+
+    GameManager --> PoolManager
+    GameManager --> AudioManager
+    GameManager --> Spawner
+    GameManager --> AchiveManager
+    GameManager --> HUD
+    GameSession <-- GameManager
+    GameSession --> HUD
+    GameSession --> Spawner
+```
+
+---
+
+## 🚀 기능 예시: Bullet 발사 흐름 (Feature Example)
+
+```plaintext
+Player.cs (입력 감지)
+  ↓
+Weapon.cs (방향 및 발사 로직)
+  ↓
+PoolManager.cs (재사용 가능한 Bullet 할당)
+  ↓
+Bullet.cs (이동, 충돌 감지, 데미지 처리)
+  ↓
+Enemy.cs (피격 및 사망 처리)
+  ↓
+HUD.cs (처치 수 갱신)
+```
+
+---
+
+## 📂 스크립트 주요 요약 (Scripts Overview)
+
+- **Datas/ItemData.cs**: 아이템 정보 설정 (`ScriptableObject`)  
+- **Game/GameManager.cs**: 게임 전반 상태 제어
+- **Game/GameSession.cs**: 진행 데이터를 보관하고 매니저·UI에 브로드캐스트하는 게임 세션 허브
+- **Game/Player.cs**: 플레이어 이동 및 입력 처리
+- **Game/Spawner.cs**: 적 생성 로직  
+- **Game/PoolManager.cs**: 오브젝트 풀 관리  
+- **UI/HUD.cs**: HUD 정보 업데이트  
+- **Utility/Singleton.cs**: 싱글턴 패턴 베이스 클래스  
+
+---
+
+## 📝 참고
+
+- 각 시스템은 **모듈화** 되어 있어, 추가 기능 도입 시에도 **폴더 및 클래스 구조를 유지**하면 확장과 유지보수가 용이합니다.
